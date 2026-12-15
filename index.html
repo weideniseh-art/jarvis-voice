@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS</title>
+<style>
+body {
+  margin: 0;
+  background: #080e18;
+  color: #e5f2ff;
+  font-family: Arial, sans-serif;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+main { text-align: center; padding: 30px; }
+h1 { letter-spacing: 8px; color: #64d9ff; }
+p { color: #9eb5ca; }
+button {
+  background: #102c43;
+  color: #64d9ff;
+  border: 2px solid #64d9ff;
+  border-radius: 50%;
+  width: 120px;
+  height: 120px;
+  font-size: 42px;
+  cursor: pointer;
+}
+#status { margin-top: 25px; }
+</style>
+</head>
+<body>
+<main>
+<h1>J.A.R.V.I.S.</h1>
+<p>Your personal AI assistant</p>
+<button id="talk">🎙️</button>
+<div id="status">Ready</div>
+</main>
+<script type="module">
+import Vapi from "https://cdn.jsdelivr.net/npm/@vapi-ai/web@latest/+esm";
+
+const PUBLIC_KEY = "PASTE_YOUR_VAPI_PUBLIC_KEY";
+const ASSISTANT_ID = "PASTE_YOUR_ASSISTANT_ID";
+
+const vapi = new Vapi(PUBLIC_KEY);
+const button = document.getElementById("talk");
+const status = document.getElementById("status");
+let active = false;
+
+button.onclick = async () => {
+  try {
+    if (!active) {
+      status.textContent = "Connecting...";
+      await vapi.start(ASSISTANT_ID);
+      active = true;
+      button.textContent = "⏹️";
+      status.textContent = "Jarvis is listening...";
+    } else {
+      await vapi.stop();
+      active = false;
+      button.textContent = "🎙️";
+      status.textContent = "Ready";
+    }
+  } catch (error) {
+    status.textContent = "Connection failed: " + error.message;
+  }
+};
+
+vapi.on("call-end", () => {
+  active = false;
+  button.textContent = "🎙️";
+  status.textContent = "Ready";
+});
+vapi.on("error", error => {
+  status.textContent = "Error: " + error.message;
+});
+</script>
+</body>
+</html>
