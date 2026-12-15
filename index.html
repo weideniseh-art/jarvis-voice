@@ -47,11 +47,9 @@
 </main>
 
 <script type="module">
-  import Vapi from "https://cdn.jsdelivr.net/npm/@vapi-ai/web/+esm";
-
   const assistantId = "5d4ec122-c7db-4f55-8f62-90bde8412107";
   const publicKey = "320f6460-94e0-4261-b2ea-4ef0c4c92c52";
-  const vapi = new Vapi(publicKey);
+  let vapi = null;
 
   const startButton = document.getElementById("startCall");
   const endButton = document.getElementById("endCall");
@@ -90,37 +88,14 @@
   };
 
   startButton.addEventListener("click", async () => {
-    status.textContent = "Connecting to Jarvis…";
+    status.textContent = "Loading voice connection…";
     startButton.disabled = true;
     try {
-      await vapi.start(assistantId, {
-        model: { tools: [reminderTool] },
-        clientMessages: ["tool-calls"]
-      });
-    } catch (error) {
-      status.textContent = "Could not start Jarvis. Please refresh and try again.";
-      startButton.disabled = false;
-      console.error(error);
-    }
-  });
-
-  endButton.addEventListener("click", async () => {
-    await vapi.stop();
-  });
-
-  vapi.on("call-start", () => {
-    status.textContent = "Connected. Go ahead and speak.";
-    endButton.disabled = false;
-    startButton.disabled = true;
-  });
-
-  vapi.on("call-end", () => {
-    status.textContent = "Conversation ended.";
-    endButton.disabled = true;
-    startButton.disabled = false;
-  });
-
-  vapi.on("message", (message) => {
+      if (!vapi) {
+        const sdk = await import("https://esm.sh/@vapi-ai/web@3.1.1");
+        const Vapi = sdk.default;
+        vapi = new Vapi(publicKey);
+        function handleVapiMessage(message) {
     if (message.type !== "tool-calls") return;
     for (const call of message.toolCallList || []) {
       if (call.function?.name !== "create_reminder") continue;
@@ -138,14 +113,7 @@
       panel.style.display = "block";
       status.textContent = "Reminder ready. Review it, then tap Create on iPhone.";
     }
-  });
-
-  vapi.on("error", (error) => {
-    status.textContent = "Voice connection error. Please try again.";
-    startButton.disabled = false;
-    endButton.disabled = true;
-    console.error(error);
-  });
+  }
 
   runReminderButton.addEventListener("click", () => {
     if (!pendingReminder) return;
