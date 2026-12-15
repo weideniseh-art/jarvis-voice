@@ -15,115 +15,40 @@
   main { width: min(100%, 440px); }
   h1 { color: #64d9ff; letter-spacing: 8px; }
   p { color: #9eb5ca; line-height: 1.5; }
-  button {
-    display: inline-block; margin: 12px 6px; padding: 15px 22px;
-    border: 0; border-radius: 12px; color: white; font-size: 16px;
-    font-weight: bold; background: #2563eb;
+  .shortcut {
+    display: inline-block; margin: 20px auto; padding: 15px 25px;
+    background: #2563eb; color: white; border-radius: 12px;
+    text-decoration: none; font-weight: bold;
   }
-  button:disabled { opacity: .5; }
-  #endCall { background: #475569; }
-  #runReminder { background: #087f5b; }
-  #status { min-height: 24px; }
-  #reminderPanel {
-    display: none; margin-top: 22px; padding: 18px;
-    border: 1px solid #28506a; border-radius: 14px; background: #101d2c;
-  }
-  #reminderText { color: #fff; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <main>
   <h1>J.A.R.V.I.S.</h1>
   <p>Your personal AI assistant</p>
-  <p>Tap Start Talking and speak naturally. When you ask for a reminder, Jarvis will prepare it here for your iPhone.</p>
-  <button id="startCall">Start Talking</button>
-  <button id="endCall" disabled>End Conversation</button>
-  <p id="status" role="status">Ready.</p>
-  <section id="reminderPanel" aria-live="polite">
-    <p>Review this reminder before sending it to your iPhone:</p>
-    <p id="reminderText"></p>
-    <button id="runReminder">Create on iPhone</button>
-  </section>
+  <p>Tap the voice button to speak with Jarvis.</p>
+  <a class="shortcut" href="shortcuts://run-shortcut?name=Jarvis%20Voice%20Task">Create Reminder</a>
 </main>
-
-<script type="module">
-  const assistantId = "5d4ec122-c7db-4f55-8f62-90bde8412107";
-  const publicKey = "320f6460-94e0-4261-b2ea-4ef0c4c92c52";
-  let vapi = null;
-
-  const startButton = document.getElementById("startCall");
-  const endButton = document.getElementById("endCall");
-  const status = document.getElementById("status");
-  const panel = document.getElementById("reminderPanel");
-  const reminderText = document.getElementById("reminderText");
-  const runReminderButton = document.getElementById("runReminder");
-
-  let pendingReminder = "";
-
-  const reminderTool = {
-    type: "function",
-    async: true,
-    function: {
-      name: "create_reminder",
-      description: "Prepare a reminder on the user's iPhone when the user asks Jarvis to remember something, set a reminder, or remind them at a date or time. Extract the reminder as a concise natural-language phrase, preserving the task and any date or time the user specified. Do not call for ordinary notes or questions. Ask the user to clarify if the reminder details are ambiguous.",
-      strict: true,
-      parameters: {
-        type: "object",
-        properties: {
-          reminder_text: {
-            type: "string",
-            description: "The reminder content, including the requested date and time in natural language when provided."
-          }
-        },
-        required: ["reminder_text"],
-        additionalProperties: false
-      }
-    },
-    messages: [
-      {
-        type: "request-complete",
-        content: "I've prepared that reminder for your iPhone. Please review it on the screen."
-      }
-    ]
-  };
-
-  startButton.addEventListener("click", async () => {
-    status.textContent = "Loading voice connection…";
-    startButton.disabled = true;
-    try {
-      if (!vapi) {
-        const sdk = await import("https://esm.sh/@vapi-ai/web@3.1.1");
-        const Vapi = sdk.default;
-        vapi = new Vapi(publicKey);
-        function handleVapiMessage(message) {
-    if (message.type !== "tool-calls") return;
-    for (const call of message.toolCallList || []) {
-      if (call.function?.name !== "create_reminder") continue;
-      let args = call.function.arguments || {};
-      if (typeof args === "string") {
-        try { args = JSON.parse(args); } catch { args = {}; }
-      }
-      const text = String(args.reminder_text || "").trim();
-      if (!text) {
-        status.textContent = "Jarvis sent an empty reminder. Please ask again.";
-        continue;
-      }
-      pendingReminder = text;
-      reminderText.textContent = text;
-      panel.style.display = "block";
-      status.textContent = "Reminder ready. Review it, then tap Create on iPhone.";
-    }
-  }
-
-  runReminderButton.addEventListener("click", () => {
-    if (!pendingReminder) return;
-    const params = new URLSearchParams({
-      name: "Jarvis Reminder",
-      input: "text",
-      text: pendingReminder
+<script>
+(function (d, t) {
+  var vapiInstance = null;
+  var assistant = "5d4ec122-c7db-4f55-8f62-90bde8412107";
+  var apiKey = "320f6460-94e0-4261-b2ea-4ef0c4c92c52";
+  var buttonConfig = {};
+  var s = d.createElement(t);
+  var firstScript = d.getElementsByTagName(t)[0];
+  s.src = "https://cdn.jsdelivr.net/gh/VapiAI/html-script-tag@latest/dist/assets/index.js";
+  s.async = true;
+  s.defer = true;
+  firstScript.parentNode.insertBefore(s, firstScript);
+  s.onload = function () {
+    vapiInstance = window.vapiSDK.run({
+      apiKey: apiKey,
+      assistant: assistant,
+      config: buttonConfig
     });
-    window.location.href = "shortcuts://run-shortcut?" + params.toString();
-  });
+  };
+})(document, "script");
 </script>
 </body>
 </html>
